@@ -1,39 +1,13 @@
 FROM node:20-bookworm-slim
 
-# Install Chromium, FFmpeg, and dependencies for Remotion cloud rendering
+# Install Chromium, FFmpeg, and fonts for Remotion cloud rendering
 RUN apt-get update && apt-get install -y \
     chromium \
     ffmpeg \
     fonts-liberation \
     fonts-noto-cjk \
-    libasound2 \
-    libatk-bridge2.0-0 \
-    libatk1.0-0 \
-    libatspi0 \
-    libcairo2 \
-    libcups2 \
-    libdbus-1-3 \
-    libdrm2 \
-    libgbm1 \
-    libglib2.0-0 \
-    libgtk-3-0 \
-    libnspr4 \
-    libnss3 \
-    libpango-1.0-0 \
-    libx11-6 \
-    libx11-xcb1 \
-    libxcb1 \
-    libxcomposite1 \
-    libxcursor1 \
-    libxdamage1 \
-    libxext6 \
-    libxfixes3 \
-    libxi6 \
-    libxrandr2 \
-    libxrender1 \
-    libxss1 \
-    libxtst6 \
-    xdg-utils \
+    fonts-noto-color-emoji \
+    ca-certificates \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
