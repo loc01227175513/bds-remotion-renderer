@@ -55,14 +55,28 @@ app.get('/health', (req, res) => {
 });
 
 // Cache bundle location để tái sử dụng, tăng tốc render lên 300%
+const prebuiltBundle = path.join(__dirname, 'remotion-bundle');
 let cachedBundleLocation = null;
 async function getRemotionBundle() {
   if (cachedBundleLocation) return cachedBundleLocation;
+  try {
+    const stat = await fs.stat(prebuiltBundle);
+    if (stat.isDirectory()) {
+      cachedBundleLocation = prebuiltBundle;
+      console.log(`[Remotion] Using pre-built bundle at ${prebuiltBundle}`);
+      return cachedBundleLocation;
+    }
+  } catch {}
+  console.log(`[Remotion] Pre-built bundle not found, bundling dynamically...`);
   const { bundle } = await import('@remotion/bundler');
   const entryPoint = path.join(__dirname, 'remotion', 'index.ts');
   cachedBundleLocation = await bundle({ entryPoint });
+  console.log(`[Remotion] Dynamic bundle ready at ${cachedBundleLocation}`);
   return cachedBundleLocation;
 }
+
+// Khởi động warmup bundle
+getRemotionBundle().catch((e) => console.warn('[Remotion] Bundle warmup warning:', e.message));
 
 /**
  * Endpoint chính: Render video từ props
@@ -124,7 +138,19 @@ app.post('/api/render', async (req, res) => {
       codec: 'h264',
       outputLocation: tempOutput,
       inputProps,
-      chromiumOptions: chromiumExecutable ? { executablePath: chromiumExecutable } : undefined,
+      concurrency: 1,
+      chromiumOptions: {
+        executablePath: chromiumExecutable || undefined,
+        args: [
+          '--no-sandbox',
+          '--disable-setuid-sandbox',
+          '--disable-dev-shm-usage',
+          '--disable-gpu',
+          '--no-first-run',
+          '--no-zygote',
+          '--single-process',
+        ],
+      },
     });
 
     console.log(`[Render] Render completed. Uploading to Cloudinary...`);

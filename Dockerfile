@@ -22,6 +22,7 @@ COPY package*.json ./
 RUN npm install --omit=dev
 
 COPY . .
+RUN node bundle.js
 
 EXPOSE 3000
 
