@@ -95,12 +95,17 @@ app.post('/api/render', async (req, res) => {
     phoneContact = '0909.888.999',
   } = req.body;
 
+  const rawImages = req.body.images || [];
+  const images = (Array.isArray(rawImages) ? rawImages : [])
+    .map((img) => (typeof img === 'string' ? img : img?.url || ''))
+    .filter((u) => u && typeof u === 'string');
+
   const fps = 30;
   const durationInFrames = Math.ceil(durationInSeconds * fps);
   const tempOutput = path.join('/tmp', `remotion_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.mp4`);
 
   try {
-    console.log(`[Render] Starting render for "${title}" (${durationInSeconds}s / ${durationInFrames} frames)...`);
+    console.log(`[Render] Starting render for "${title}" (${durationInSeconds}s / ${durationInFrames} frames, ${images.length} images)...`);
 
     const inputProps = {
       title,
@@ -117,17 +122,31 @@ app.post('/api/render', async (req, res) => {
     const bundleLocation = await getRemotionBundle();
     const { renderMedia, selectComposition } = await import('@remotion/renderer');
 
-    const composition = await selectComposition({
-      serveUrl: bundleLocation,
-      id: 'RealEstatePromo',
-      inputProps,
-    });
-
     // Detect Chromium path in container
     const chromiumExecutable =
       process.env.CHROMIUM_PATH ||
       process.env.PUPPETEER_EXECUTABLE_PATH ||
-      undefined;
+      '/usr/bin/chromium';
+
+    const chromiumOptions = {
+      executablePath: chromiumExecutable,
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+        '--no-first-run',
+        '--no-zygote',
+        '--single-process',
+      ],
+    };
+
+    const composition = await selectComposition({
+      serveUrl: bundleLocation,
+      id: 'RealEstatePromo',
+      inputProps,
+      chromiumOptions,
+    });
 
     await renderMedia({
       composition: {
@@ -139,18 +158,7 @@ app.post('/api/render', async (req, res) => {
       outputLocation: tempOutput,
       inputProps,
       concurrency: 1,
-      chromiumOptions: {
-        executablePath: chromiumExecutable || undefined,
-        args: [
-          '--no-sandbox',
-          '--disable-setuid-sandbox',
-          '--disable-dev-shm-usage',
-          '--disable-gpu',
-          '--no-first-run',
-          '--no-zygote',
-          '--single-process',
-        ],
-      },
+      chromiumOptions,
     });
 
     console.log(`[Render] Render completed. Uploading to Cloudinary...`);
