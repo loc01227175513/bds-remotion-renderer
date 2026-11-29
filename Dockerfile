@@ -23,7 +23,6 @@ RUN npm install --omit=dev
 
 COPY . .
 RUN node bundle.js
-RUN npx remotion browser ensure
 
 EXPOSE 3000
 
