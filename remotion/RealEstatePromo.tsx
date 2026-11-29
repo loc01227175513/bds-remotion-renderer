@@ -22,7 +22,8 @@ export const RealEstatePromo: React.FC<RealEstatePromoProps> = ({
     images && images.length > 0
       ? images
       : [
-          'https://res.cloudinary.com/beu6bc3t/image/upload/v1795927234/luxury_vietnam_apartment_living_room_1795927234550.jpg',
+          'https://res.cloudinary.com/beu6bc3t/image/upload/v1795936607/luxury_vietnam_apartment_living_room_1795927234550.jpg',
+          'https://res.cloudinary.com/beu6bc3t/image/upload/v1795936614/luxury_apartment_living_room_balcony_1795927235829.jpg',
         ];
 
   const framesPerImage = Math.ceil(durationInFrames / validImages.length);

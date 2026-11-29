@@ -78,6 +78,12 @@ async function getRemotionBundle() {
 // Khởi động warmup bundle
 getRemotionBundle().catch((e) => console.warn('[Remotion] Bundle warmup warning:', e.message));
 
+const DEFAULT_BDS_IMAGES = [
+  'https://res.cloudinary.com/beu6bc3t/image/upload/v1795936607/luxury_vietnam_apartment_living_room_1795927234550.jpg',
+  'https://res.cloudinary.com/beu6bc3t/image/upload/v1795936614/luxury_apartment_living_room_balcony_1795927235829.jpg',
+  'https://res.cloudinary.com/beu6bc3t/image/upload/v1795936617/vietnam_luxury_villa_aerial_1795927234262.jpg',
+];
+
 /**
  * Endpoint chính: Render video từ props
  */
@@ -95,9 +101,13 @@ app.post('/api/render', async (req, res) => {
     phoneContact = '0909.888.999',
   } = req.body;
 
-  const images = (Array.isArray(rawImages) ? rawImages : [])
+  let images = (Array.isArray(rawImages) ? rawImages : [])
     .map((img) => (typeof img === 'string' ? img : img?.url || ''))
     .filter((u) => u && typeof u === 'string');
+
+  if (images.length === 0) {
+    images = DEFAULT_BDS_IMAGES;
+  }
 
   const fps = 30;
   const durationInFrames = Math.ceil(durationInSeconds * fps);
@@ -127,24 +137,24 @@ app.post('/api/render', async (req, res) => {
       process.env.PUPPETEER_EXECUTABLE_PATH ||
       '/usr/bin/chromium';
 
-    const chromiumOptions = {
-      executablePath: chromiumExecutable,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        '--disable-gpu',
-        '--no-first-run',
-        '--no-zygote',
-        '--single-process',
-      ],
-    };
+    const chromiumArgs = [
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-gpu',
+      '--no-first-run',
+      '--no-zygote',
+      '--single-process',
+    ];
 
     const composition = await selectComposition({
       serveUrl: bundleLocation,
       id: 'RealEstatePromo',
       inputProps,
-      chromiumOptions,
+      browserExecutable: chromiumExecutable,
+      chromiumOptions: {
+        args: chromiumArgs,
+      },
     });
 
     await renderMedia({
@@ -157,7 +167,10 @@ app.post('/api/render', async (req, res) => {
       outputLocation: tempOutput,
       inputProps,
       concurrency: 1,
-      chromiumOptions,
+      browserExecutable: chromiumExecutable,
+      chromiumOptions: {
+        args: chromiumArgs,
+      },
     });
 
     console.log(`[Render] Render completed. Uploading to Cloudinary...`);
@@ -243,6 +256,10 @@ app.post('/api/render-project', async (req, res) => {
       return res.status(404).json({ error: `Project ${projectId} not found` });
     }
 
+    const projectImages = (project.images || [])
+      .map((img) => (typeof img === 'string' ? img : img?.url || ''))
+      .filter((u) => u && typeof u === 'string');
+
     // Forward to render logic
     const renderReq = {
       body: {
@@ -251,7 +268,7 @@ app.post('/api/render-project', async (req, res) => {
         price: project.price,
         address: project.address,
         area: project.area,
-        images: (project.images || []).map((img) => img.url),
+        images: projectImages.length > 0 ? projectImages : DEFAULT_BDS_IMAGES,
         audioUrl: project.audioUrl || '',
         durationInSeconds: project.audioDuration || 15,
         subtitles: project.subtitles || [],
