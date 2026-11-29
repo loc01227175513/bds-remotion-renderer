@@ -99,7 +99,14 @@ app.post('/api/render', async (req, res) => {
     durationInSeconds = 15,
     subtitles = [],
     phoneContact = '0909.888.999',
+    scale: rawScale,
   } = req.body;
+
+  const renderScale = rawScale
+    ? parseFloat(rawScale)
+    : process.env.RENDER_SCALE
+    ? parseFloat(process.env.RENDER_SCALE)
+    : 0.5; // 540x960 (qHD vertical) giảm ~45% pixel so với 720p, tối ưu tải CPU & RAM cho Render free tier
 
   let images = (Array.isArray(rawImages) ? rawImages : [])
     .map((img) => (typeof img === 'string' ? img : img?.url || ''))
@@ -197,7 +204,8 @@ app.post('/api/render', async (req, res) => {
       outputLocation: tempOutput,
       inputProps,
       concurrency: 1,
-      scale: 0.6666667,
+      scale: renderScale,
+      crf: 24,
       disallowParallelEncoding: true,
       browserExecutable: chromiumExecutable,
       chromiumOptions: {
@@ -295,7 +303,7 @@ app.post('/api/render', async (req, res) => {
  * Endpoint tiện ích: Render trực tiếp theo Project ID
  */
 app.post('/api/render-project', async (req, res) => {
-  const { projectId, isAsync } = req.body;
+  const { projectId, isAsync, scale } = req.body;
   if (!projectId) {
     return res.status(400).json({ error: 'Missing projectId' });
   }
@@ -325,6 +333,7 @@ app.post('/api/render-project', async (req, res) => {
         subtitles: project.subtitles || [],
         phoneContact: '0909.888.999',
         isAsync: Boolean(isAsync || req.query.async === 'true'),
+        scale: scale || req.query.scale,
       },
     };
 
