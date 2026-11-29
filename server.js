@@ -88,14 +88,13 @@ app.post('/api/render', async (req, res) => {
     price = 'Thoả thuận',
     address = 'Hồ Chí Minh',
     area = '80m²',
-    images = [],
+    images: rawImages = [],
     audioUrl = '',
     durationInSeconds = 15,
     subtitles = [],
     phoneContact = '0909.888.999',
   } = req.body;
 
-  const rawImages = req.body.images || [];
   const images = (Array.isArray(rawImages) ? rawImages : [])
     .map((img) => (typeof img === 'string' ? img : img?.url || ''))
     .filter((u) => u && typeof u === 'string');
