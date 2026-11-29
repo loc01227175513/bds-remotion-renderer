@@ -173,7 +173,7 @@ app.post('/api/render', async (req, res) => {
       '--disable-background-networking',
       '--disable-sync',
       '--disable-translate',
-      '--mute-audio',
+      '--autoplay-policy=no-user-gesture-required',
       '--js-flags=--max-old-space-size=128',
     ];
 
