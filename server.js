@@ -113,8 +113,29 @@ app.post('/api/render', async (req, res) => {
   const durationInFrames = Math.ceil(durationInSeconds * fps);
   const tempOutput = path.join('/tmp', `remotion_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.mp4`);
 
+  const isAsync = Boolean(req.body.isAsync || req.query.async === 'true');
+
   try {
     console.log(`[Render] Starting render for "${title}" (${durationInSeconds}s / ${durationInFrames} frames, ${images.length} images)...`);
+
+    if (projectId) {
+      try {
+        const db = await getDb();
+        await db.collection('projects').updateOne(
+          { _id: new ObjectId(projectId) },
+          { $set: { status: 'RENDERING', progress: 10, updatedAt: new Date() } }
+        );
+      } catch {}
+    }
+
+    if (isAsync) {
+      res.json({
+        success: true,
+        status: 'RENDERING',
+        message: 'Render job initiated in background',
+        projectId,
+      });
+    }
 
     const inputProps = {
       title,
@@ -182,9 +203,19 @@ app.post('/api/render', async (req, res) => {
       chromiumOptions: {
         args: chromiumArgs,
       },
-      onProgress: ({ progress }) => {
-        if (Math.round(progress * 100) % 25 === 0) {
-          console.log(`[Render] Progress: ${Math.round(progress * 100)}%`);
+      onProgress: async ({ progress }) => {
+        const pct = Math.round(progress * 100);
+        if (pct % 25 === 0) {
+          console.log(`[Render] Progress: ${pct}%`);
+          if (projectId) {
+            try {
+              const db = await getDb();
+              await db.collection('projects').updateOne(
+                { _id: new ObjectId(projectId) },
+                { $set: { progress: Math.min(95, pct), status: 'RENDERING', updatedAt: new Date() } }
+              );
+            } catch {}
+          }
         }
       },
     });
@@ -223,12 +254,14 @@ app.post('/api/render', async (req, res) => {
       }
     }
 
-    return res.json({
-      success: true,
-      videoUrl,
-      duration: durationInSeconds,
-      cloudinaryId: uploadRes.public_id,
-    });
+    if (!isAsync) {
+      return res.json({
+        success: true,
+        videoUrl,
+        duration: durationInSeconds,
+        cloudinaryId: uploadRes.public_id,
+      });
+    }
   } catch (error) {
     console.error(`[Render] Render failed:`, error);
     await fs.unlink(tempOutput).catch(() => {});
@@ -249,10 +282,12 @@ app.post('/api/render', async (req, res) => {
       } catch {}
     }
 
-    return res.status(500).json({
-      success: false,
-      error: error.message || 'Video rendering failed',
-    });
+    if (!res.headersSent) {
+      return res.status(500).json({
+        success: false,
+        error: error.message || 'Video rendering failed',
+      });
+    }
   }
 });
 
@@ -260,7 +295,7 @@ app.post('/api/render', async (req, res) => {
  * Endpoint tiện ích: Render trực tiếp theo Project ID
  */
 app.post('/api/render-project', async (req, res) => {
-  const { projectId } = req.body;
+  const { projectId, isAsync } = req.body;
   if (!projectId) {
     return res.status(400).json({ error: 'Missing projectId' });
   }
@@ -289,6 +324,7 @@ app.post('/api/render-project', async (req, res) => {
         durationInSeconds: project.audioDuration || 15,
         subtitles: project.subtitles || [],
         phoneContact: '0909.888.999',
+        isAsync: Boolean(isAsync || req.query.async === 'true'),
       },
     };
 
