@@ -14,7 +14,6 @@ RUN apt-get update && apt-get install -y \
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 ENV CHROMIUM_PATH=/usr/bin/chromium
 ENV NODE_ENV=production
-ENV NODE_OPTIONS="--max-old-space-size=192"
 ENV PORT=3000
 
 WORKDIR /app
@@ -27,4 +26,4 @@ RUN node bundle.js
 
 EXPOSE 3000
 
-CMD ["node", "server.js"]
+CMD ["node", "--max-old-space-size=256", "server.js"]
