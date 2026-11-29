@@ -53,7 +53,7 @@ export const RealEstatePromo: React.FC<RealEstatePromoProps> = ({
       {/* 3. Phụ đề Karaoke vàng sáng chạy theo từng từ */}
       <KaraokeSubtitle subtitles={subtitles} />
 
-      {/* 4. Giọng đọc thuyết minh Hala Rabbit V3 */}
+      {/* 4. Giọng đọc thuyết minh */}
       {audioUrl && <Audio src={audioUrl} />}
     </AbsoluteFill>
   );
