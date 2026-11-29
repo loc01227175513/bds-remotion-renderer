@@ -145,6 +145,15 @@ app.post('/api/render', async (req, res) => {
       '--no-first-run',
       '--no-zygote',
       '--single-process',
+      '--disable-gpu-rasterization',
+      '--disable-gpu-compositing',
+      '--disable-extensions',
+      '--disable-default-apps',
+      '--disable-background-networking',
+      '--disable-sync',
+      '--disable-translate',
+      '--mute-audio',
+      '--js-flags=--max-old-space-size=128',
     ];
 
     const composition = await selectComposition({
@@ -167,9 +176,16 @@ app.post('/api/render', async (req, res) => {
       outputLocation: tempOutput,
       inputProps,
       concurrency: 1,
+      scale: 0.6666667,
+      disallowParallelEncoding: true,
       browserExecutable: chromiumExecutable,
       chromiumOptions: {
         args: chromiumArgs,
+      },
+      onProgress: ({ progress }) => {
+        if (Math.round(progress * 100) % 25 === 0) {
+          console.log(`[Render] Progress: ${Math.round(progress * 100)}%`);
+        }
       },
     });
 
