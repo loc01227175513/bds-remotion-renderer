@@ -1,0 +1,24 @@
+{
+  "name": "bds-remotion-renderer",
+  "version": "1.0.0",
+  "description": "Dedicated Remotion Video Rendering Microservice for BDS Video SEO on Render.com",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.210",
+    "@remotion/media-utils": "^4.0.210",
+    "@remotion/renderer": "^4.0.210",
+    "cloudinary": "^2.5.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mongodb": "^6.8.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.210"
+  }
+}
